@@ -7,11 +7,13 @@
 .mu-box > div { flex: 1 1 100px; padding: 6px 10px; border-radius: var(--radius); background: var(--bg-neutral); }
 #mu-row b, #mu-row b + span { display: block; }
 #mu-row b { font-size: 15px; font-weight: 500; color: var(--text-primary); }
-#mu-row select, #mu-row p { height: 30px; margin: 0; border: 0; border-radius: 8px; background-color: var(--bg-neutral); color: var(--text-primary); }
+#mu-row select, #mu-row .mu-tabs { height: 30px; margin: 0; border: 0; border-radius: 8px; background-color: var(--bg-neutral); color: var(--text-primary); }
 #mu-row select { padding: 0 8px; font-size: 12px; max-width: 140px; }
-#mu-row p { box-sizing: border-box; margin-left: auto; padding: 3px; display: flex; }
-#mu-row button { height: 24px; padding: 0 12px; font-size: 12px; border: 0; border-radius: 6px; background: none; color: var(--text-secondary); cursor: pointer; }
-#mu-row button[aria-pressed=true] { background: rgba(128,128,128,.28); color: var(--text-primary); }
+#mu-row option { background-color: var(--surface-2); color: var(--text-primary); }
+#mu-row option:disabled { color: var(--text-secondary); }
+#mu-row .mu-tabs { box-sizing: border-box; margin-left: auto; padding: 3px; display: flex; }
+.mu-tabs div { display: flex; align-items: center; padding: 0 12px; border-radius: 6px; color: var(--text-secondary); cursor: pointer; user-select: none; }
+.mu-tabs div[aria-pressed=true] { background: rgba(128,128,128,.28); color: var(--text-primary); }
 #mu-total { font-family: var(--font-voice); font-size: 32px; line-height: 1.2; color: var(--text-primary); }
 #mu-tip { position: absolute; bottom: 26px; display: none; grid-template-columns: auto auto; gap: 1px 20px; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-2); color: var(--text-secondary); font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 #mu-tip span:nth-child(even) { text-align: right; color: var(--text-primary); }
@@ -20,7 +22,7 @@
 </style>
 <h2 class="sr-only">Claude Code tokens and cost, by month and model</h2>
 <div id="mu-row">
-<div><select aria-label="Month"><option value="">Lifetime</option></select><select aria-label="Model"><option value="">All models</option></select><p><button>Tokens</button><button>Cost</button></p></div>
+<div><select aria-label="Month"><option value="">Lifetime</option></select><select aria-label="Model"><option value="">All models</option></select><div class="mu-tabs"><div role="button" tabindex="0">Tokens</div><div role="button" tabindex="0">Cost</div></div></div>
 <div class="mu-all"><span id="mu-total" aria-live="polite"></span><span></span></div>
 <div class="mu-box"><div><span></span><b></b><span></span></div><div><span></span><b></b><span></span></div><div><span></span><b></b><span></span></div></div>
 </div>
@@ -28,7 +30,7 @@
 <script>
 (() => {
 const { names, prices, months, end } = [[data]];
-const H = 120, L = 46, B = 100, all = q => [...document.querySelectorAll(q)], box = all('#mu')[0], [pickMonth, pickModel] = all('#mu-row select'), tabs = all('#mu-row button');
+const H = 120, L = 46, B = 100, all = q => [...document.querySelectorAll(q)], box = all('#mu')[0], [pickMonth, pickModel] = all('#mu-row select'), tabs = all('.mu-tabs div');
 const day = (y, m, d) => Date.UTC(y, m, d) / 864e5, sum = a => a.reduce((x, y) => x + y, 0), pct = (a, b) => Math.round(a / (b || 1) * 100) + '%';
 const date = (d, o = { month: 'short', day: 'numeric', year: 'numeric' }) => new Date(d * 864e5).toLocaleDateString('en-US', { timeZone: 'UTC', ...o });
 const money = n => '$' + n.toLocaleString('en-US', n && n < 0.01 ? { maximumSignificantDigits: 1 } : { minimumFractionDigits: n < 100 && n % 1 ? 2 : 0, maximumFractionDigits: n < 100 ? 2 : 0 });
@@ -85,7 +87,7 @@ tip.style.left = Math.max(0, x(i) + 12 + tip.offsetWidth > W ? x(i) - 12 - tip.o
 };
 months.forEach(([y, m, r], i) => { if (y && Object.values(r)[0].length > 5) pickMonth.add(new Option(date(day(y, m, 1), { month: 'short', year: 'numeric' }), i), 1); });
 names.forEach((n, i) => pickModel.add(new Option(n, i)));
-tabs.forEach((t, i) => t.onclick = () => { c = i; draw(); });
+tabs.forEach((t, i) => { t.onclick = () => { c = i; draw(); }; t.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t.click(); } }; });
 pickMonth.onchange = pickModel.onchange = draw; draw(); addEventListener('resize', draw);
 })();
 </script>
