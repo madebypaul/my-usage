@@ -1,0 +1,9 @@
+{
+  "name": "my-usage",
+  "version": "1.0.0",
+  "description": "Find your lifetime usage",
+  "author": { "name": "madebypaul", "url": "https://github.com/madebypaul" },
+  "homepage": "https://github.com/madebypaul/my-usage",
+  "repository": "https://github.com/madebypaul/my-usage",
+  "license": "MIT"
+}

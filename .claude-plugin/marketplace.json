@@ -1,0 +1,12 @@
+{
+  "name": "madebypaul",
+  "description": "Claude Code skills by madebypaul.",
+  "owner": { "name": "madebypaul", "url": "https://github.com/madebypaul" },
+  "plugins": [
+    {
+      "name": "my-usage",
+      "source": "./",
+      "description": "Find your lifetime usage"
+    }
+  ]
+}
