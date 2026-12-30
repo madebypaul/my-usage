@@ -7,13 +7,20 @@ metadata:
   author: madebypaul
 ---
 
-Run this one command, then stop using tools:
+Check whether you have a tool named `show_widget` (for example `mcp__visualize__show_widget`), loaded or deferred. Then follow one path. Add no analysis unless the user asks.
 
-```
-python -I "${CLAUDE_SKILL_DIR}/usage.py"
-```
+**With `show_widget`: draw the chart in the conversation**
 
-Only if `python` is not found, run the same command with `python3` instead. If neither is found, tell the user the skill needs Python 3 and stop.
+1. Run `python -I "${CLAUDE_SKILL_DIR}/usage.py" --widget`. If `show_widget` needs its `read_me` first and you have not called it in this conversation, call it in the same step with the `chart` module.
+2. Call `show_widget` with the title `my_usage`. Its `widget_code` is everything below the `WIDGET:` line, copied character for character. Do not restyle, resize or shorten it.
+3. Reply with only the text between `REPLY:` and `WIDGET:`.
 
-Show its output to the user exactly as it is, as normal markdown, with every bar copied unchanged. Add no analysis unless they ask.
-If it prints a "Note:" line, keep it. If it fails, show the error and do not guess a total.
+If the output has no `WIDGET:` line, show it as it is.
+
+**Without it: link to the chart**
+
+Run `python -I "${CLAUDE_SKILL_DIR}/usage.py"` and show its output exactly as it is, as normal markdown, with the link and any "Note:" line.
+
+**If something goes wrong**
+
+Only if `python` is not found, use `python3`. If neither is found, tell the user the skill needs Python 3 and stop. If the script fails, show the error and do not guess a total.

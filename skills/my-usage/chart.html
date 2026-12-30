@@ -1,0 +1,91 @@
+<style>
+#mu-row, #mu-row > div { display: flex; flex-wrap: wrap; gap: 8px; }
+#mu-row { margin-bottom: 12px; font-size: 12px; line-height: 1.5; color: var(--text-secondary); font-variant-numeric: tabular-nums lining-nums; }
+#mu-row > div { flex: 1 1 100%; }
+#mu-row .mu-all { flex: 1 1 220px; gap: 0 8px; align-items: baseline; align-content: center; }
+#mu-row .mu-box { flex: 1 1 330px; }
+.mu-box > div { flex: 1 1 100px; padding: 6px 10px; border-radius: var(--radius); background: var(--bg-neutral); }
+#mu-row b, #mu-row b + span { display: block; }
+#mu-row b { font-size: 15px; font-weight: 500; color: var(--text-primary); }
+#mu-row select, #mu-row p { height: 30px; margin: 0; border: 0; border-radius: 8px; background-color: var(--bg-neutral); color: var(--text-primary); }
+#mu-row select { padding: 0 8px; font-size: 12px; max-width: 140px; }
+#mu-row p { box-sizing: border-box; margin-left: auto; padding: 3px; display: flex; }
+#mu-row button { height: 24px; padding: 0 12px; font-size: 12px; border: 0; border-radius: 6px; background: none; color: var(--text-secondary); cursor: pointer; }
+#mu-row button[aria-pressed=true] { background: rgba(128,128,128,.28); color: var(--text-primary); }
+#mu-total { font-family: var(--font-voice); font-size: 32px; line-height: 1.2; color: var(--text-primary); }
+#mu-tip { position: absolute; bottom: 26px; display: none; grid-template-columns: auto auto; gap: 1px 20px; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-2); color: var(--text-secondary); font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+#mu-tip span:nth-child(even) { text-align: right; color: var(--text-primary); }
+#mu-tip .mu-sum { border-top: 1px solid var(--border-strong); margin-top: 3px; padding-top: 3px; }
+#mu-tip .mu-sum + .mu-sum { margin-left: -20px; }
+</style>
+<h2 class="sr-only">Claude Code tokens and cost, by month and model</h2>
+<div id="mu-row">
+<div><select aria-label="Month"><option value="">Lifetime</option></select><select aria-label="Model"><option value="">All models</option></select><p><button>Tokens</button><button>Cost</button></p></div>
+<div class="mu-all"><span id="mu-total" aria-live="polite"></span><span></span></div>
+<div class="mu-box"><div><span></span><b></b><span></span></div><div><span></span><b></b><span></span></div><div><span></span><b></b><span></span></div></div>
+</div>
+<div id="mu" role="img" style="position:relative;height:120px"></div>
+<script>
+(() => {
+const { names, prices, months, end } = [[data]];
+const H = 120, L = 46, B = 100, all = q => [...document.querySelectorAll(q)], box = all('#mu')[0], [pickMonth, pickModel] = all('#mu-row select'), tabs = all('#mu-row button');
+const day = (y, m, d) => Date.UTC(y, m, d) / 864e5, sum = a => a.reduce((x, y) => x + y, 0), pct = (a, b) => Math.round(a / (b || 1) * 100) + '%';
+const date = (d, o = { month: 'short', day: 'numeric', year: 'numeric' }) => new Date(d * 864e5).toLocaleDateString('en-US', { timeZone: 'UTC', ...o });
+const money = n => '$' + n.toLocaleString('en-US', n && n < 0.01 ? { maximumSignificantDigits: 1 } : { minimumFractionDigits: n < 100 && n % 1 ? 2 : 0, maximumFractionDigits: n < 100 ? 2 : 0 });
+const count = (n, long, d) => { for (const [s, u, w] of [[1e3, 'B', ' billion'], [1, 'M', ' million'], [1e-3, 'K', ' thousand']]) if (n >= s * 0.9995) return +(n / s).toFixed(d ?? (n < s * 10 ? 2 : n < s * 100 ? 1 : 0)) + (long ? w : u); return '' + Math.round(n * 1e6); };
+let c = 0;
+const draw = () => {
+const mo = pickMonth.value, md = pickModel.value, show = c ? money : count, one = md !== '', used = one ? [md] : names.map((_, k) => k);
+const sel = mo ? [months[mo]] : months, dated = sel.filter(m => m[0]), full = dated.every(m => Object.values(m[2])[0].length > 5);
+const tot = [0, 1, 2, 3].map(j => sum(sel.flatMap(m => used.map(k => m[2][k]?.[j] || 0)))), share = names.map((_, k) => sum(sel.map(m => m[2][k]?.[c] || 0))), lead = share.indexOf(Math.max(...share));
+const firsts = ks => Math.min(...dated.flatMap(([y, m, r]) => ks.filter(k => r[k]).map(k => day(y, m, r[k][4]))));
+let from = firsts(names.map((_, k) => k)), to = day(...end);
+if (mo) { const [y, m] = dated[0]; from = day(y, m, 1); to = Math.min(to, day(y, m + 1, 0)); }
+const n = to - from + 1, step = !full || n > 434 ? 'month' : n > 62 ? 'week' : 'day', size = step === 'week' ? 7 : 1, [Y, M] = dated[0], days = {}, active = {};
+if (size > 1) from -= (from + 3) % 7;
+const V = Array(step === 'month' ? (end[0] - Y) * 12 + end[1] - M + 1 : Math.floor((to - from) / size) + 1).fill(0), split = V.map(() => ({}));
+const put = (i, k, v) => { V[i] += v; split[i][k] = (split[i][k] || 0) + v; };
+for (const [y, m, r] of dated) for (const k of used) if (r[k]) {
+if (step === 'month') put((y - Y) * 12 + m - M, k, r[k][c]);
+r[k][5]?.forEach((v, i) => { const d = day(y, m, r[k][4] + i), z = r[k][5 + c][i]; if (v) active[d] = 1; days[d] = (days[d] || 0) + z; if (step !== 'month') put(Math.floor((d - from) / size), k, z); });
+}
+const name = (i, o) => step === 'month' ? date(day(Y, M + i, 1), { month: 'short', year: 'numeric' }) : date(from + i * size, o), md2 = { month: 'short', day: 'numeric' };
+const top = Math.max(...V), list = full ? Object.entries(days) : V.map((v, i) => [i, v]), best = list.reduce((a, b) => b[1] > a[1] ? b : a), k = Object.keys(active).length, price = prices[md];
+const text = [c && one && !price ? 'No price listed' : c ? money(tot[1]) : count(tot[0], 1, 2), (mo ? k + (k > 1 ? ' days used' : ' day used') : 'since ' + date(firsts(used))) + (c ? ', at API prices' : ''),
+(c ? 'Costliest ' : 'Busiest ') + (full ? 'day' : 'month'), full ? date(+best[0], md2) : name(best[0]), show(best[1], 1),
+...(!one ? [c ? 'Costliest model' : 'Most used model', names[lead], pct(share[lead], sum(share)) + (c ? ' of cost' : ' of tokens')] : c ? ['Price per 1M tokens', price ? money(price[0]) + ' in, ' + money(price[1]) + ' out' : 'None listed', price ? money(price[2]) + ' re-read' : ''] : ['Share of tokens', pct(share[md], sum(share)), 'of ' + count(sum(share), 1)]),
+...(c ? ['Average price', money(tot[1] / tot[0]), 'per 1M tokens'] : ['Written by Claude', count(tot[2]), pct(tot[3], tot[0]) + ' was re-read'])];
+all('#mu-row span, #mu-row b').forEach((e, i) => e.textContent = text[i]);
+tabs.forEach((t, i) => t.setAttribute('aria-pressed', i === c));
+for (const o of pickMonth.options) o.disabled = o.value && one && !months[o.value][2][md];
+for (const o of pickModel.options) o.disabled = o.value && mo && !months[mo][2][o.value];
+const max0 = top || 1, p = 10 ** Math.floor(Math.log10(max0 / 2)), gap = [1, 2, 2.5, 5, 10].map(m => m * p).find(g => g * 2 >= max0 * 0.9999), max = gap * 2;
+const W = box.clientWidth || 640, N = V.length, w = (W - L - 5) / Math.max(1, N - 1), x = i => N > 1 ? L + w * i : (L + W) / 2, y = v => B - v / max * (B - 8), mode = document.documentElement.dataset.mode;
+const ink = (mode ? mode === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) ? '#d97757' : '#c15f3c';
+const label = (x, y, a, t) => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="11" style="fill:var(--text-secondary)">${t}</text>`;
+let s = '';
+for (const g of [0, gap, max]) s += `<line x1="${L}" x2="${W}" y1="${y(g)}" y2="${y(g)}" style="stroke:var(${g ? '--border' : '--border-strong'})"/>` + label(L - 6, y(g) + 4, 'end', show(g));
+const P = V.map(y), lean = P.map((q, i) => { const a = q - P[i - 1], b = P[i + 1] - q; return !i || i === N - 1 ? (i ? a : b) || 0 : a * b <= 0 ? 0 : Math.sign(a) * Math.min(Math.abs(a), Math.abs(b), Math.abs(a + b) / 4) * 2; });
+const line = P.map((q, i) => i ? 'C' + [x(i - 1) + w / 3, P[i - 1] + lean[i - 1] / 3, x(i) - w / 3, q - lean[i] / 3, x(i), q].map(v => v.toFixed(1)) : `M${x(0)} ${q}`).join('');
+if (N > 1) s += `<path fill="${ink}" fill-opacity=".12" d="${line}L${x(N - 1)} ${B}L${L} ${B}z"/><path fill="none" stroke="${ink}" stroke-width="2" stroke-linejoin="round" d="${line}"/>`;
+const ticks = Math.min(N, Math.max(2, Math.floor((W - L) / 120)));
+for (let j = 0; j < ticks; j++) { const i = Math.round(j * (N - 1) / (ticks - 1 || 1)); s += label(x(i), B + 17, N < 2 ? 'middle' : j ? j < ticks - 1 ? 'middle' : 'end' : 'start', name(i, md2)); }
+box.innerHTML = `<svg width="${W}" height="${H}" style="display:block">${s}<g style="display:${N > 1 ? 'none' : ''}"><line y1="8" y2="${B}" style="stroke:var(--text-secondary)"/><circle r="4" fill="${ink}"/></g></svg><div id="mu-tip"></div>`;
+box.setAttribute('aria-label', `Line chart, ${name(0)} to ${name(N - 1)}: ${text[0]}${c ? '' : ' tokens'}. Highest ${step} ${show(top)}, last ${show(V.at(-1))}.`);
+const tip = box.lastChild, mark = all('#mu g')[0], at = i => { mark.style.display = ''; mark.setAttribute('transform', `translate(${x(i)} 0)`); mark.lastChild.setAttribute('cy', P[i]); };
+if (N < 2) at(0);
+box.onpointerleave = () => { tip.style.display = 'none'; if (N > 1) mark.style.display = 'none'; };
+box.onpointermove = box.onpointerdown = e => {
+const i = Math.max(0, Math.min(N - 1, Math.round((e.clientX - box.getBoundingClientRect().left - x(0)) / w))), rows = Object.entries(split[i]).filter(r => r[1]).sort((a, b) => b[1] - a[1]), rest = rows.splice(rows.length > 6 ? 5 : 6);
+const cells = [[(size > 1 ? 'Week of ' : '') + name(i), ''], ...rows.map(([k, v]) => [names[k], show(v)]), ...(rest.length ? [['Other models', show(sum(rest.map(r => r[1])))]] : []), ...(rows.length === 1 ? [] : [['Total', show(V[i])]])];
+tip.replaceChildren(...cells.flatMap((r, j) => r.map(t => { const e = document.createElement('span'); e.textContent = t; if (r[0] === 'Total' && j > 1) e.className = 'mu-sum'; return e; })));
+at(i); tip.style.display = 'grid';
+tip.style.left = Math.max(0, x(i) + 12 + tip.offsetWidth > W ? x(i) - 12 - tip.offsetWidth : x(i) + 12) + 'px';
+};
+};
+months.forEach(([y, m, r], i) => { if (y && Object.values(r)[0].length > 5) pickMonth.add(new Option(date(day(y, m, 1), { month: 'short', year: 'numeric' }), i), 1); });
+names.forEach((n, i) => pickModel.add(new Option(n, i)));
+tabs.forEach((t, i) => t.onclick = () => { c = i; draw(); });
+pickMonth.onchange = pickModel.onchange = draw; draw(); addEventListener('resize', draw);
+})();
+</script>
