@@ -16,7 +16,6 @@
 .mu-tabs div { display: flex; align-items: center; padding: 0 12px; border-radius: 6px; color: var(--text-secondary); cursor: pointer; user-select: none; }
 .mu-tabs div[aria-pressed=true] { background: rgba(128,128,128,.28); color: var(--text-primary); }
 #mu-total { font-family: var(--font-voice); font-size: 32px; line-height: 1.2; color: var(--text-primary); }
-#mu-row .mu-tier { flex: 1 1 100%; font-size: 16px; font-weight: 500; color: var(--text-primary); }
 #mu-tip { position: absolute; bottom: 26px; display: none; grid-template-columns: auto auto; gap: 1px 20px; padding: 8px 12px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-2); color: var(--text-secondary); font-size: 12px; line-height: 1.5; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 #mu-tip span:nth-child(even) { text-align: right; color: var(--text-primary); }
 #mu-tip .mu-sum { border-top: 1px solid var(--border-strong); margin-top: 3px; padding-top: 3px; }
@@ -25,7 +24,7 @@
 <h2 class="sr-only">Claude Code tokens and cost, by month and model</h2>
 <div id="mu-row">
 <div><select aria-label="Month"><option value="">Lifetime</option></select><select aria-label="Model"><option value="">All models</option></select><div class="mu-tabs"><div role="button" tabindex="0">Tokens</div><div role="button" tabindex="0">Cost</div></div></div>
-<div class="mu-all"><span id="mu-total" aria-live="polite"></span><span></span><div class="mu-tier">[[tier]]</div></div>
+<div class="mu-all"><span id="mu-total" aria-live="polite"></span><span></span></div>
 <div class="mu-box"><div><span></span><b></b><span></span></div><div><span></span><b></b><span></span></div><div><span></span><b></b><span></span></div></div>
 </div>
 <div id="mu" role="img" style="position:relative;height:120px"></div>
