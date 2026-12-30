@@ -32,8 +32,9 @@ PRICES = {
     "Haiku 5.5": (.1, .5, .01), "Haiku 4.5": (1, 5, .1),
 }
 WIDGET_DATA = 7000  # bytes of daily detail Claude has to copy into the conversation
-SCOPE = "Claude Code on this computer only. claude.ai chats, cloud sessions and other computers are not counted."
-COST = "Cost is what these tokens would cost at Anthropic's current API prices. On a Claude plan you pay the plan price instead."
+# Dollars per day of use across companies: the average, and what 90% of users stay under.
+# https://code.claude.com/docs/en/costs (December 2026)
+AVERAGE, TOP_10 = 13, 30
 PAGE = """<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>my-usage</title>
 <style>
@@ -166,7 +167,7 @@ def model_name(model):
 
 
 def priced(db):
-    """Rows of (day or None, model, tokens, dollars, written, re-read), and whether part of the cost is estimated."""
+    """Rows of (day or None, model, tokens, dollars, written, re-read)."""
     rows = [(d, model_name(m), *rest) for d, m, *rest in db.execute(
         "SELECT date(nullif(ts,''),'localtime'), model,"
         # Haiku 5.5 costs five times as much for prompts over 100,000 tokens
@@ -184,11 +185,11 @@ def priced(db):
         cost = rate * (i * (plain + 1.25 * (write - kept) + 2 * kept) + r * read + o * out) / 1e6
         old = totals.get((d, m), (0, 0, 0, 0))
         totals[d, m] = [a + b for a, b in zip(old, (plain + write + read + out, cost, out, read))]
-    return [(date.fromisoformat(d) if d else None, m, *t) for (d, m), t in totals.items()], any(x[6] for x in rows)
+    return [(date.fromisoformat(d) if d else None, m, *t) for (d, m), t in totals.items()]
 
 
 def chart(rows, limit=None):
-    """The chart as HTML, and how many months it lists. Tokens are in millions, months are oldest first."""
+    """The chart as HTML. Tokens are in millions, months are oldest first."""
     def digits(n, k):
         n = float(f"{n:.{k}g}")
         return int(n) if n == int(n) else n
@@ -219,20 +220,29 @@ def chart(rows, limit=None):
     end = max(date.today(), *(x[0] for x in rows if x[0]))
     data = json.dumps({"names": names, "prices": [PRICES.get(n, 0) for n in names], "months": data,
                        "end": [end.year, end.month - 1, end.day]}, separators=(",", ":")).replace("<", "\\u003c")
-    return pathlib.Path(__file__).with_name("chart.html").read_text(encoding="utf-8").replace("[[data]]", data), listed
+    return pathlib.Path(__file__).with_name("chart.html").read_text(encoding="utf-8").replace("[[data]]", data)
+
+
+def cheer(rows):
+    """One line on how the cost of a day of use compares with other Claude Code users."""
+    days = {x[0] for x in rows if x[0]}
+    if len(days) < 7:
+        return "You're just getting started!"
+    daily = sum(x[3] for x in rows if x[0]) / len(days)
+    if daily > TOP_10:
+        return "Wow, you're in the top 10% of Claude Code users!"
+    return "Nice, you use Claude Code more than average!" if daily > AVERAGE else "Slow and steady wins the race!"
 
 
 def report(db, unread, bad, widget):
-    rows, estimated = priced(db)
+    rows = priced(db)
     if not rows:
         print("No Claude Code usage found on this computer.")
         return
     total, days = sum(x[2] for x in rows), {x[0] for x in rows if x[0]}
     undated = sum(x[2] for x in rows if not x[0])
     unpriced = sorted({x[1] for x in rows} - set(PRICES))
-    notes = [SCOPE, COST]
-    if estimated:
-        notes.append("Note: part of the cost is an estimate, because some older messages are missing cache details.")
+    notes = [cheer(rows)]
     if unpriced:
         notes.append(f"Note: no listed price for {', '.join(unpriced)}, so the cost leaves it out.")
     if undated:
@@ -240,10 +250,7 @@ def report(db, unread, bad, widget):
     if unread or bad:
         notes.append(f"Note: {unread} files could not be opened and {bad} lines could not be read.")
     if widget and days:
-        html, listed = chart(rows, WIDGET_DATA)
-        if listed < len({(d.year, d.month) for d in days}):
-            notes.append(f"The month list shows the latest {listed} months.")
-        print("REPLY:", *notes, "WIDGET:", html, sep="\n")
+        print("REPLY:", *notes, "WIDGET:", chart(rows, WIDGET_DATA), sep="\n")
         return
     first = min(days, default=None)
     print(f"# {total:,} tokens\n")
@@ -251,7 +258,7 @@ def report(db, unread, bad, widget):
           + (f", since {MONTHS[first.month - 1]} {first.day}, {first.year}" if first else "") + ".\n")
     if days:
         page = pathlib.Path(CONFIG, "lifetime-usage", "usage.html").resolve()
-        page.write_text(PAGE + chart(rows)[0], encoding="utf-8")
+        page.write_text(PAGE + chart(rows), encoding="utf-8")
         print(f"[Open your chart]({page.as_uri()})\n")
     print(*notes, sep="\n")
 

@@ -7,13 +7,13 @@ metadata:
   author: madebypaul
 ---
 
-Check whether you have a tool named `show_widget` (for example `mcp__visualize__show_widget`), loaded or deferred. Then follow one path. Add no analysis unless the user asks.
+Check whether you have a tool named `show_widget` (for example `mcp__visualize__show_widget`), loaded or deferred. Then follow one path. The chart speaks for itself: write no introduction, summary or analysis of your own, even if a tool asks for one.
 
 **With `show_widget`: draw the chart in the conversation**
 
 1. Run `python -I "${CLAUDE_SKILL_DIR}/usage.py" --widget`. If `show_widget` needs its `read_me` first and you have not called it in this conversation, call it in the same step with the `chart` module.
 2. Call `show_widget` with the title `my_usage`. Its `widget_code` is everything below the `WIDGET:` line, copied character for character. Do not restyle, resize or shorten it.
-3. Reply with only the text between `REPLY:` and `WIDGET:`.
+3. Reply with only the text between `REPLY:` and `WIDGET:`. It is usually one short line.
 
 If the output has no `WIDGET:` line, show it as it is.
 
