@@ -1,24 +1,41 @@
 # my-usage
 
-Find your lifetime usage: a Claude Code skill that shows how many tokens you have used in total, by type, month and model.
+A Claude Code skill that shows your lifetime token usage. It breaks down your all-time total by month, model and type.
+
+```
+1.20 billion tokens
+
+BY MONTH
+  Sep 2026  ██████                136.0M
+  Oct 2026  ██████████            240.0M
+  Nov 2026  ███████████████       349.0M
+  Dec 2026  ████████████████████  470.0M
+
+BY MODEL
+  Opus 5.6    ████████████████████  820.0M
+  Sonnet 5.6  ████████              325.0M
+  Haiku 5.5   █                      50.0M
+
+BY TYPE
+  Re-read from cache  ████████████████████    1.1B
+  Saved to cache      ██                     83.7M
+  Written by Claude   ▏                      23.9M
+  New input           ▏                      11.9M
+```
 
 ## Install
 
-You need Python 3. Run these in a terminal:
+Requires Python 3.
 
 ```
 claude plugin marketplace add madebypaul/my-usage
 claude plugin install my-usage@madebypaul
 ```
 
-Or copy the `skills/my-usage` folder into `~/.claude/skills/`.
+Start a new session and type `/my-usage`.
 
-Then start a new Claude Code session and type `/my-usage`, or ask "how many tokens have I used in total?"
+## Notes
 
-## Good to know
-
-- It counts Claude Code on your computer. It cannot see claude.ai chats, cloud sessions or your other computers.
-- Claude Code deletes old transcripts, after 30 days by default. The first run counts what is still there. After that the skill keeps its own tally, so run it at least once a month to avoid gaps.
-- The script sends nothing anywhere. The tally is in `~/.claude/lifetime-usage/usage.db` and holds message ids, times, model names and token counts, plus the location of each transcript and its last 64 bytes, which it uses to spot new data. Keep that file private.
-
-Made by [madebypaul](https://github.com/madebypaul). MIT license.
+- Counts Claude Code on your computer only, not claude.ai or cloud sessions.
+- Claude Code deletes old transcripts after 30 days by default. Run it at least once a month to keep your total complete.
+- The script runs locally and sends nothing. Its tally is saved in `~/.claude/lifetime-usage/usage.db`; keep that file private.
