@@ -34,6 +34,11 @@ PRICES = {
 WIDGET_DATA = 7000  # bytes of daily detail Claude has to copy into the conversation
 SCOPE = "Claude Code on this computer only. claude.ai chats, cloud sessions and other computers are not counted."
 COST = "Cost is what these tokens would cost at Anthropic's current API prices. On a Claude plan you pay the plan price instead."
+# Anthropic's figures for developers at companies, in dollars per day of use: the average,
+# and what 90% of users stay under. https://code.claude.com/docs/en/costs (December 2026)
+AVERAGE, TOP_10 = 13, 30
+TIER = (f"The tier compares your cost per day of use with Anthropic's figures for developers at companies: "
+        f"about ${AVERAGE} on average, and under ${TOP_10} for 90% of users.")
 PAGE = """<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>my-usage</title>
 <style>
@@ -187,6 +192,17 @@ def priced(db):
     return [(date.fromisoformat(d) if d else None, m, *t) for (d, m), t in totals.items()], any(x[6] for x in rows)
 
 
+def tier(rows):
+    """Where the average cost of a day of use falls among Claude Code users."""
+    days = {x[0] for x in rows if x[0]}
+    if len(days) < 7:
+        return "Just getting started"
+    daily = sum(x[3] for x in rows if x[0]) / len(days)
+    if daily > TOP_10:
+        return "Top 10% of Claude Code users"
+    return "Above average Claude Code user" if daily > AVERAGE else "Steady Claude Code user"
+
+
 def chart(rows, limit=None):
     """The chart as HTML, and how many months it lists. Tokens are in millions, months are oldest first."""
     def digits(n, k):
@@ -219,7 +235,8 @@ def chart(rows, limit=None):
     end = max(date.today(), *(x[0] for x in rows if x[0]))
     data = json.dumps({"names": names, "prices": [PRICES.get(n, 0) for n in names], "months": data,
                        "end": [end.year, end.month - 1, end.day]}, separators=(",", ":")).replace("<", "\\u003c")
-    return pathlib.Path(__file__).with_name("chart.html").read_text(encoding="utf-8").replace("[[data]]", data), listed
+    html = pathlib.Path(__file__).with_name("chart.html").read_text(encoding="utf-8")
+    return html.replace("[[tier]]", tier(rows)).replace("[[data]]", data), listed
 
 
 def report(db, unread, bad, widget):
@@ -230,7 +247,7 @@ def report(db, unread, bad, widget):
     total, days = sum(x[2] for x in rows), {x[0] for x in rows if x[0]}
     undated = sum(x[2] for x in rows if not x[0])
     unpriced = sorted({x[1] for x in rows} - set(PRICES))
-    notes = [SCOPE, COST]
+    notes = [SCOPE, COST, TIER]
     if estimated:
         notes.append("Note: part of the cost is an estimate, because some older messages are missing cache details.")
     if unpriced:
@@ -247,6 +264,7 @@ def report(db, unread, bad, widget):
         return
     first = min(days, default=None)
     print(f"# {total:,} tokens\n")
+    print(f"**{tier(rows)}**\n")
     print(f"{money(sum(x[3] for x in rows))} at API prices"
           + (f", since {MONTHS[first.month - 1]} {first.day}, {first.year}" if first else "") + ".\n")
     if days:

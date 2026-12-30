@@ -22,5 +22,6 @@ Start a new session and type `/my-usage`.
 
 - Counts Claude Code on your computer only, not claude.ai or cloud sessions.
 - Cost is what the tokens would cost at Anthropic's API prices, not what a Claude plan charges.
+- Your tier compares your cost per day of use with [Anthropic's published figures](https://code.claude.com/docs/en/costs) for developers at companies.
 - Claude Code deletes old transcripts after 30 days by default. Run it at least once a month to keep your total complete.
 - The script runs locally and sends nothing. Its tally is saved in `~/.claude/lifetime-usage/usage.db`; keep that file private.
